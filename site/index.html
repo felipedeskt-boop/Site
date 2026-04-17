@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<title>Universo do Nosso Amor 💖</title>
+
+<style>
+:root { --primary: #ff2e63; --glow: #fff; }
+body{ margin:0; font-family:Arial; background:black; color:white; overflow-x:hidden; text-align:center; cursor: none; }
+
+/* AJUSTE DAS IMAGENS DO CINEMA - MANTIDO E CENTRALIZADO */
+#bg{ 
+    position:fixed; width:100%; height:100%; 
+    background:radial-gradient(circle,#111,#000); 
+    z-index:-3; 
+    background-size: contain; 
+    background-repeat: no-repeat; 
+    background-position: center; 
+    transition: 1.5s ease; 
+}
+
+/* ESTRELAS PARALLAX */
+.star-layer { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+.star { position: absolute; background: white; border-radius: 50%; opacity: 0.8; animation: move linear infinite; }
+@keyframes move { from { transform: translateY(0); } to { transform: translateY(110vh); } }
+
+/* RASTRO DO MOUSE */
+.trail { position: fixed; width: 8px; height: 8px; background: var(--primary); border-radius: 50%; pointer-events: none; z-index: 10000; transition: transform 0.1s; box-shadow: 0 0 10px var(--primary); }
+
+/* EFEITOS DE EXPLOSÃO */
+.floating-heart { position: fixed; font-size: 24px; pointer-events: none; z-index: 999; animation: floatUp 2s ease-out forwards; }
+@keyframes floatUp { 0% { transform: translateY(0) scale(1) translateY(0); opacity: 1; } 100% { transform: translateY(-500px) translateX(var(--x)) rotate(var(--r)); opacity: 0; } }
+.firework { position: fixed; width: 5px; height: 5px; border-radius: 50%; z-index: 1000; pointer-events: none; animation: explode 1s ease-out forwards; }
+@keyframes explode { 0% { transform: translate(0, 0); opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)); opacity: 0; } }
+
+/* CHUVA DE FOTOS FINAL */
+.photo-rain { position: fixed; width: 120px; height: 150px; object-fit: cover; border-radius: 10px; border: 3px solid white; z-index: 25000; pointer-events: none; animation: rain linear forwards; box-shadow: 0 5px 15px rgba(0,0,0,0.5); }
+@keyframes rain { from { transform: translateY(-200px) rotate(0deg); } to { transform: translateY(110vh) rotate(360deg); } }
+
+/* MAPA ESTELAR */
+#mapContainer { width: 320px; height: 320px; margin: 20px auto; position: relative; background: rgba(0,0,0,0.6); border-radius: 50%; border: 2px solid var(--primary); box-shadow: 0 0 40px rgba(255, 46, 99, 0.3); overflow: hidden; }
+canvas#starCanvas { position: absolute; top: 0; left: 0; }
+
+/* LOGIN */
+#loginScreen { position: fixed; inset: 0; z-index: 9999; background: black; display: flex; justify-content: center; align-items: center; flex-direction: column; cursor: auto; }
+.login-card { background: rgba(255, 255, 255, 0.1); backdrop-filter: blur(15px); padding: 40px; border-radius: 20px; border: 1px solid var(--primary); box-shadow: 0 0 30px rgba(255, 46, 99, 0.3); }
+#passInput { background: white; border: none; padding: 15px; border-radius: 10px; color: black; text-align: center; font-size: 1.2rem; outline: none; margin-bottom: 20px; width: 200px; }
+
+/* CUPOM DE RECOMPENSA */
+#coupon {
+    display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    background: white; color: black; padding: 25px; border-radius: 15px; border: 4px dashed var(--primary);
+    z-index: 10002; width: 300px; box-shadow: 0 0 100px var(--primary); cursor: auto; animation: pop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+@keyframes pop { from { transform: translate(-50%, -50%) scale(0); } to { transform: translate(-50%, -50%) scale(1); } }
+
+/* SEÇÕES */
+#intro, #cardScene, .section { display:none; padding:30px; }
+.card{ width:250px; height:180px; background:var(--primary); border-radius:10px; cursor:pointer; transition:1s; display: flex; justify-content: center; align-items: center; margin: 0 auto; }
+.card::before { content: "📩"; font-size: 50px; }
+.card.open{ transform:rotateX(180deg); opacity: 0; }
+.carousel-container{ display:flex; justify-content:center; margin-top:20px; overflow:hidden; }
+.carousel{ display:flex; gap:15px; width:max-content; animation:scroll 18s linear infinite; }
+@keyframes scroll{ 0%{transform:translateX(0);} 100%{transform:translateX(-50%);} }
+button{ background:var(--primary); border:none; padding:12px 20px; color:white; border-radius:10px; cursor:pointer; margin-top:10px; font-weight: bold; }
+#capsuleArea { background: rgba(255, 255, 255, 0.05); padding: 20px; border-radius: 15px; max-width: 500px; margin: 40px auto; border: 1px dashed var(--primary); }
+textarea { width: 90%; height: 80px; border-radius: 10px; padding: 10px; margin-top: 10px; background: rgba(0,0,0,0.5); color: white; border: 1px solid var(--primary); resize: none; outline: none; }
+
+/* CINEMA COM ANIMAÇÃO FADE-IN UP (Melhoria 4) */
+#cinema{ display:none; height:100vh; flex-direction:column; justify-content:center; align-items:center; position:relative; overflow:hidden; }
+#cinemaText{ 
+    max-width:800px; font-size:28px; opacity:0; z-index:2; 
+    background: rgba(0,0,0,0.8); padding: 20px; border-radius: 15px; border: 1px solid var(--primary); 
+    transform: translateY(20px); /* Começa um pouco abaixo */
+    transition: opacity 1s ease, transform 1s ease; /* Transição suave */
+}
+#cinemaText.active {
+    opacity: 1;
+    transform: translateY(0); /* Sobe para a posição original */
+}
+
+/* TIMER */
+.timer-container { display: flex; justify-content: center; gap: 10px; margin: 20px auto; flex-wrap: wrap; }
+.time-box { background: rgba(255, 255, 255, 0.1); padding: 10px; border-radius: 10px; min-width: 75px; }
+.time-box span { display: block; font-size: 1.5rem; font-weight: bold; color: var(--primary); }
+.odometer-anim { animation: odometerPulse 0.4s ease-in-out; }
+@keyframes odometerPulse { 0% { transform: scale(1); } 50% { transform: scale(1.2); color: white; } 100% { transform: scale(1); } }
+
+/* GALERIA */
+.carousel img { width: 120px; height: 90px; object-fit: cover; border-radius: 12px; cursor: pointer; filter: blur(3px) grayscale(100%); transition: 0.5s ease; opacity: 0.6; }
+.carousel img:hover { filter: blur(0) grayscale(0%); transform: scale(1.1); opacity: 1; box-shadow: 0 0 20px var(--primary); }
+#photoModal { position: fixed; inset: 0; background: rgba(0,0,0,0.95); display: none; justify-content: center; align-items: center; z-index: 10001; cursor: auto; }
+#photoModal img { max-width: 90%; max-height: 85%; border-radius: 10px; }
+
+/* TELA DO BIG BANG */
+#finalBang { display:none; position:fixed; inset:0; background:black; z-index:20000; flex-direction:column; justify-content:center; align-items:center; }
+.warning-btn { background:white; color:black; border:4px solid var(--primary); font-size: 20px; padding: 20px 40px; border-radius: 50px; cursor:pointer; animation: pulseRed 1s infinite; font-weight: bold; }
+@keyframes pulseRed { 0% { box-shadow: 0 0 0 0px rgba(255, 46, 99, 0.7); } 100% { box-shadow: 0 0 0 30px rgba(255, 46, 99, 0); } }
+</style>
+</head>
+
+<body>
+
+<div id="bg"></div>
+<div id="stars1" class="star-layer"></div>
+<div id="stars2" class="star-layer"></div>
+<div id="stars3" class="star-layer"></div>
+
+<div id="photoModal" onclick="this.style.display='none'"><img id="maximizedImg" src=""></div>
+
+<div id="coupon">
+    <h2 style="margin:0; color:var(--primary)" id="couponTitle">🎟️ RECOMPENSA</h2>
+    <p id="couponMsg"></p>
+    <div id="couponReward" style="background:#f9f9f9; padding:15px; border-radius:8px; font-weight:bold; border:2px solid var(--primary); font-size: 1.1rem;"></div>
+    <p style="font-size: 11px; margin-top:10px; color: #666;">Tire print para resgatar!</p>
+    <button onclick="document.getElementById('coupon').style.display='none'">ADOREI!</button>
+</div>
+
+<div id="loginScreen">
+    <div class="login-card">
+        <h2 style="color:#ff2e63">❤️ Acesso Privado</h2>
+        <input type="text" id="passInput" placeholder="Dica: Dia Especial!">
+        <br><button onclick="checkPass()">DESBLOQUEAR</button>
+    </div>
+</div>
+
+<div id="intro">
+    <h1 id="greeting">🌌 Nosso Universo</h1>
+    <button onclick="start()">Entrar</button>
+</div>
+
+<div id="cardScene">
+    <div class="card" id="card" onclick="openCard()"></div>
+</div>
+
+<div id="story" class="section">
+    <h1>❤️ Nossa História</h1>
+    <div class="timer-container" id="timer">
+        <div class="time-box"><span id="y">0</span><label>Anos</label></div>
+        <div class="time-box"><span id="mo">0</span><label>Meses</label></div>
+        <div class="time-box"><span id="d">0</span><label>Dias</label></div>
+        <div class="time-box"><span id="h">0</span><label>Hrs</label></div>
+        <div class="time-box"><span id="m">0</span><label>Min</label></div>
+        <div class="time-box"><span id="s">0</span><label>Seg</label></div>
+    </div>
+    <p id="text" style="min-height: 50px;"></p>
+    <button onclick="mapa()">Continuar</button>
+</div>
+
+<div id="map" class="section">
+    <h2>✨ O Céu de 04/12/2016</h2>
+    <div id="mapContainer"><canvas id="starCanvas"></canvas></div>
+    <button onclick="gallery()">Ver Memórias</button>
+</div>
+
+<div id="gallery" class="section">
+    <h2>📸 Memórias</h2>
+    <div class="carousel-container"><div class="carousel" id="mainCarousel"></div></div>
+    <br><button onclick="openCinema()">Continuar ❤️</button>
+    <br><br>
+    
+    <div id="heart" onclick="love()" style="font-size:70px; cursor:pointer; display:inline-block; transition: 0.2s;">❤️</div>
+    <p id="loveLevel" style="font-weight:bold; font-size: 1.2rem;">Nível de amor: 0</p>
+
+    <div id="capsuleArea">
+        <h3>💊 Cápsula do Tempo</h3>
+        <textarea id="capsuleMsg" placeholder="Sua promessa aqui..."></textarea>
+        <br><button onclick="saveCapsule()">Selar e Guardar</button>
+        <div id="capsuleHistory" style="margin-top:20px; text-align:left; max-height: 150px; overflow-y: auto;"></div>
+    </div>
+</div>
+
+<div id="cinema">
+    <p id="cinemaText"></p>
+    <button id="btnNextCinema" onclick="nextScene()">▶ PRÓXIMA CENA</button>
+</div>
+
+<div id="finalBang">
+    <h2 id="finalMsg" style="max-width: 80%; line-height: 1.5;">O SISTEMA NÃO SUPORTA TANTO AMOR...</h2>
+    <button class="warning-btn" onclick="runBigBang()">⚠️ NÃO CLIQUE AQUI ⚠️</button>
+</div>
+
+<audio id="music" loop><source src="musica.mp3"></audio>
+
+<script>
+let i=0; let lovePoints=0;
+const startDate = new Date('2016-12-04T00:00:00');
+const photos = ["foto1.jpeg", "foto2.jpeg", "foto3.jpeg", "foto4.jpeg", "foto5.jpeg", "foto6.jpeg"];
+
+// DADOS DOS ANIMES E CINEMA
+const animeBgs = ["yourname.jpg", "suzume.jpg", "howlscastle.jpg"];
+const scenes = [
+    "\"Não importa onde você esteja no mundo, eu prometo que vou te encontrar outra vez.",
+    "\"Eu não tenho medo de morrer. O que eu tenho medo é de viver em um mundo onde você não existe.",
+    "\"Parece que finalmente encontrei um motivo para viver. E esse motivo é você."
+];
+let sIdx=0;
+
+// ESTRELAS (MANTIDO)
+function createStars(l, c, s, d) {
+    const layer = document.getElementById(l);
+    for(let i=0; i<c; i++) {
+        let star = document.createElement("div"); star.className = "star";
+        star.style.width = s + "px"; star.style.height = s + "px";
+        star.style.left = Math.random() * 100 + "vw"; star.style.top = Math.random() * 100 + "vh";
+        star.style.animationDuration = (Math.random() * 3 + d) + "s"; layer.appendChild(star);
+    }
+}
+createStars("stars1", 50, 1, 5); createStars("stars2", 30, 2, 3); createStars("stars3", 15, 3, 1.5);
+
+// RASTRO (MANTIDO)
+document.addEventListener('mousemove', (e) => {
+    const trail = document.createElement('div'); trail.className = 'trail';
+    trail.style.left = e.clientX + 'px'; trail.style.top = e.clientY + 'px';
+    document.body.appendChild(trail);
+    setTimeout(() => { trail.style.transform = 'scale(0)'; setTimeout(() => trail.remove(), 200); }, 100);
+});
+
+// EVENTO DE TOQUE PARA MOBILE (Melhoria 3)
+document.addEventListener('touchstart', (e) => {
+    const touch = e.touches[0]; // Pega o primeiro ponto de toque
+    const x = touch.clientX;
+    const y = touch.clientY;
+    
+    // Cria fagulhas onde tocou
+    for(let i=0; i<10; i++) {
+        const p = document.createElement("div"); p.className = "firework";
+        p.style.backgroundColor = '#ff2e63'; // Fagula vermelha
+        p.style.left = x + "px"; p.style.top = y + "px";
+        p.style.setProperty('--dx', (Math.random() * 200 - 100) + "px");
+        p.style.setProperty('--dy', (Math.random() * 200 - 100) + "px");
+        document.body.appendChild(p);
+        setTimeout(() => p.remove(), 1000);
+    }
+    
+    // Cria coração flutuante onde tocou
+    const h = document.createElement("div"); h.className = "floating-heart"; h.innerHTML = "❤️";
+    h.style.left = (x - 12) + "px"; // Centraliza o coração
+    h.style.top = (y - 12) + "px";
+    h.style.setProperty('--x', (Math.random() * 300 - 150) + "px");
+    h.style.setProperty('--r', (Math.random() * 360) + "deg");
+    document.body.appendChild(h);
+    setTimeout(() => h.remove(), 2000);
+});
+
+// CLIQUE NO CORAÇÃO (MANTIDO)
+function love(){
+    lovePoints++;
+    document.getElementById("loveLevel").innerText="❤️ Nível de amor: "+lovePoints;
+    let heart = document.getElementById("heart");
+    heart.style.transform="scale(1.4)";
+    setTimeout(()=>heart.style.transform="scale(1)", 150);
+    for(let j=0; j<3; j++) { createFloatingHeart(); }
+
+    if(lovePoints === 9) {
+        for(let f=0; f<15; f++) setTimeout(createFirework, f * 100);
+        alert("💖 PARABÉNS! Você desbloqueou um EU TE AMO INFINITO! 💖");
+    }
+    if(lovePoints === 50) showCoupon("VOCÊ CHEGOU AOS 50!", "VALE UM CINEMA COM TUDO PAGO❤️");
+    if(lovePoints === 100) showCoupon("O AMOR SÓ CRESCE (100!)", "VALE UM JANTAR");
+}
+
+function showCoupon(msg, reward) {
+    document.getElementById("couponMsg").innerText = msg;
+    document.getElementById("couponReward").innerText = reward;
+    document.getElementById("coupon").style.display = "block";
+    for(let f=0; f<10; f++) setTimeout(createFirework, f * 150);
+}
+
+function createFloatingHeart() {
+    const h = document.createElement("div"); h.className = "floating-heart"; h.innerHTML = "❤️";
+    h.style.left = (window.innerWidth / 2 + (Math.random() * 100 - 50)) + "px";
+    h.style.top = (window.innerHeight / 2 + 100) + "px";
+    h.style.setProperty('--x', (Math.random() * 400 - 200) + "px");
+    h.style.setProperty('--r', (Math.random() * 360) + "deg");
+    document.body.appendChild(h);
+    setTimeout(() => h.remove(), 2000);
+}
+
+function createFirework() {
+    const x = Math.random() * window.innerWidth;
+    const y = Math.random() * (window.innerHeight / 2);
+    const colors = ['#ff2e63', '#ffffff', '#ffdd00'];
+    for(let i=0; i<15; i++) {
+        const p = document.createElement("div"); p.className = "firework";
+        p.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+        p.style.left = x + "px"; p.style.top = y + "px";
+        p.style.setProperty('--dx', (Math.random() * 300 - 150) + "px");
+        p.style.setProperty('--dy', (Math.random() * 300 - 150) + "px");
+        document.body.appendChild(p);
+        setTimeout(() => p.remove(), 1000);
+    }
+}
+
+// LOGIN E NAVEGAÇÃO (MANTIDO)
+function checkPass() {
+    if(document.getElementById("passInput").value === "04122016") {
+        document.getElementById("loginScreen").style.display = "none";
+        document.getElementById("intro").style.display = "flex";
+    } else { alert("Senha incorreta!"); }
+}
+
+function start(){
+    document.getElementById("intro").style.display="none";
+    document.getElementById("cardScene").style.display="flex";
+    let m=document.getElementById("music"); m.volume=0; m.play().catch(()=>{});
+    let v=0; let f=setInterval(()=>{ if(v<1){v+=0.05; m.volume=v;} else clearInterval(f); },120);
+}
+
+function openCard(){
+    document.getElementById("card").classList.add("open");
+    setTimeout(()=>{
+        document.getElementById("cardScene").style.display="none";
+        document.getElementById("story").style.display="block";
+        typeText(); updateTimer(); setInterval(updateTimer, 1000);
+        displayHistory();
+    },1000);
+}
+
+function typeText(){
+    let txt="Tenho tanta sorte em ter você para chamar de minha. Te amo muito mais do que consigo explicar e mais do que se pode mensurar. Quis deixar registrado aqui só para você sorrir! ❤️";
+    if(i<txt.length){ document.getElementById("text").innerHTML+=txt.charAt(i); i++; setTimeout(typeText,40); }
+}
+
+function updateTimer() {
+    const now = new Date(); const diff = now - startDate;
+    const vals = {
+        s: Math.floor((diff / 1000) % 60), m: Math.floor((diff / (1000 * 60)) % 60),
+        h: Math.floor((diff / (1000 * 60 * 60)) % 24), y: Math.floor(diff / (1000 * 60 * 60 * 24 * 365.25)),
+        mo: Math.floor((diff / (1000 * 60 * 60 * 24 * 30.44)) % 12), d: Math.floor((diff / (1000 * 60 * 60 * 24)) % 30.44)
+    };
+    for (const k in vals) {
+        const el = document.getElementById(k);
+        if (el && el.innerText != Math.floor(vals[k])) {
+            el.innerText = Math.floor(vals[k]);
+            el.classList.add('odometer-anim'); setTimeout(()=>el.classList.remove('odometer-anim'),400);
+        }
+    }
+}
+
+// MAPA ESTELAR LÓGICA (MANTIDO)
+function drawStarMap() {
+    const canvas = document.getElementById("starCanvas");
+    const ctx = canvas.getContext("2d");
+    canvas.width = 320; canvas.height = 320;
+    let stars = [];
+    for(let i=0; i<40; i++) {
+        let x = Math.random() * 320; let y = Math.random() * 320;
+        stars.push({x, y});
+        ctx.fillStyle = "white"; ctx.beginPath(); ctx.arc(x, y, Math.random() * 2, 0, Math.PI*2); ctx.fill();
+    }
+    ctx.strokeStyle = "rgba(255, 46, 99, 0.3)";
+    for(let i=0; i<stars.length; i++) {
+        if(stars[i+1]) { ctx.beginPath(); ctx.moveTo(stars[i].x, stars[i].y); ctx.lineTo(stars[i+1].x, stars[i+1].y); ctx.stroke(); }
+    }
+}
+
+// GALERIA (MANTIDO)
+const carousel = document.getElementById("mainCarousel");
+photos.concat(photos).forEach(src => {
+    let img = document.createElement("img"); img.src = src;
+    img.onclick = function() { document.getElementById("maximizedImg").src = this.src; document.getElementById("photoModal").style.display = "flex"; };
+    carousel.appendChild(img);
+});
+
+function saveCapsule() {
+    const msg = document.getElementById("capsuleMsg").value.trim();
+    if (!msg) return;
+    let h = JSON.parse(localStorage.getItem("love_history_2016") || "[]");
+    h.unshift({ text: msg, date: new Date().toLocaleString() });
+    localStorage.setItem("love_history_2016", JSON.stringify(h));
+    document.getElementById("capsuleMsg").value = ""; displayHistory();
+}
+
+function displayHistory() {
+    const c = document.getElementById("capsuleHistory");
+    const h = JSON.parse(localStorage.getItem("love_history_2016") || "[]");
+    c.innerHTML = h.map(item => `<div style="border-bottom: 1px solid #ff2e6333; padding: 5px; font-size: 13px;"><small>${item.date}</small><br>${item.text}</div>`).join('');
+}
+
+function mapa(){ document.getElementById("story").style.display="none"; document.getElementById("map").style.display="block"; drawStarMap(); }
+function gallery(){ document.getElementById("map").style.display="none"; document.getElementById("gallery").style.display="block"; }
+
+// LÓGICA DO CINEMA MODIFICADA (Melhoria 4)
+function openCinema(){ document.getElementById("gallery").style.display="none"; document.getElementById("cinema").style.display="flex"; showScene(); }
+
+function showScene(){ 
+    let t=document.getElementById("cinemaText"); 
+    let bg=document.getElementById("bg");
+    
+    // Esconde o texto atual resetando a animação
+    t.classList.remove("active");
+    
+    setTimeout(()=>{ 
+        bg.style.backgroundImage = `url('${animeBgs[sIdx]}')`;
+        t.innerHTML=scenes[sIdx]; 
+        
+        // Ativa o texto com a animação cinematográfica (Fade-In Up)
+        t.classList.add("active");
+        
+        if(sIdx === scenes.length - 1) document.getElementById("btnNextCinema").innerText = "FINALIZAR ?";
+    },500); 
+}
+
+function nextScene(){ 
+    sIdx++; 
+    if(sIdx < scenes.length) showScene(); 
+    else { 
+        document.getElementById("cinema").style.display="none"; 
+        document.getElementById("bg").style.backgroundImage = "none";
+        document.getElementById("finalBang").style.display="flex"; 
+    }
+}
+
+// BIG BANG (MANTIDO)
+function runBigBang() {
+    document.querySelector(".warning-btn").style.display="none";
+    document.getElementById("finalMsg").innerHTML = "VOCÊ É O MEU UNIVERSO INTEIRO! ❤️<br><span style='font-size:15px'>Obrigado por cada segundo.</span>";
+    setInterval(() => {
+        const img = document.createElement("img");
+        img.src = photos[Math.floor(Math.random() * photos.length)];
+        img.className = "photo-rain";
+        img.style.left = Math.random() * 100 + "vw";
+        img.style.animationDuration = (Math.random() * 3 + 2) + "s";
+        document.body.appendChild(img);
+        setTimeout(() => img.remove(), 5000);
+        createFirework();
+        createFloatingHeart();
+    }, 300);
+}
+</script>
+</body>
+</html>
